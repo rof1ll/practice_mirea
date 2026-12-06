@@ -6,8 +6,8 @@ function Tool($name) {
     return $name
 }
 New-Item -ItemType Directory -Force -Path 'out','checks' | Out-Null
-$mainFiles = (Get-ChildItem -LiteralPath 'src/sim' -Filter '*.java').FullName
-$testFiles = (Get-ChildItem -LiteralPath 'test/sim' -Filter '*.java').FullName
+$mainFiles = @(Get-ChildItem -LiteralPath 'src/sim' -Filter '*.java' | ForEach-Object {"src/sim/$($_.Name)"})
+$testFiles = @(Get-ChildItem -LiteralPath 'test/sim' -Filter '*.java' | ForEach-Object {"test/sim/$($_.Name)"})
 & (Tool javac) -encoding UTF-8 --release 21 -d out @mainFiles
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & (Tool javac) -encoding UTF-8 --release 21 -cp out -d checks @testFiles

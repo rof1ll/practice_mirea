@@ -57,6 +57,7 @@ final class SimulatorPanel extends JPanel {
         for (JLabel label : new JLabel[] {speed, time, gates, record}) metrics.add(label);
         header.add(metrics);
         add(header, BorderLayout.NORTH);
+        track.setFocusable(true);
         add(track, BorderLayout.CENTER);
 
         var footer = new JPanel(new GridLayout(0, 1, 0, 3));
@@ -111,12 +112,14 @@ final class SimulatorPanel extends JPanel {
         saveFailed = false;
         resetClock();
         refresh();
+        track.requestFocusInWindow();
     }
 
     private void togglePause() {
         model.togglePause();
         resetClock();
         refresh();
+        if (model.state().status() == RUNNING) track.requestFocusInWindow();
     }
 
     private void resetClock() {
