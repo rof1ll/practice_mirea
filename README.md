@@ -55,4 +55,5 @@ W/↑ — газ, S/↓ — тормоз, A/← и D/→ — поворот. P �
     git clone -b codex/driving-postgres project.bundle driving-history
 
 Схема и права роли описаны в db/init. Карточки работ приведены в TASKS.tsv.
-Драйвер JDBC находится в lib; исполняемый JAR использует его из этой папки.
+Драйвер JDBC находится в lib; исполняемый JAR использует его из этой папки.# practice_mirea
+# practice_mirea
