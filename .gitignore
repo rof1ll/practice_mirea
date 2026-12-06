@@ -2,3 +2,5 @@ out/
 checks/
 screen.png
 simulator.jar
+.env
+*-checks.txt

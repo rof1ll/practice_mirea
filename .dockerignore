@@ -1,5 +1,8 @@
 **
 !Dockerfile
+!manifest.mf
+!lib/
+!lib/postgresql-42.7.15.jar
 !src/
 !src/**
 !test/

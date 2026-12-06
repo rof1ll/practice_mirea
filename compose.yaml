@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    environment:
+      POSTGRES_DB: simulator
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "${SIM_DB_ADMIN_PASSWORD:?Set the database administrator password}"
+      SIM_DB_PASSWORD: "${SIM_DB_PASSWORD:?Set the simulator application password}"
+    ports:
+      - "127.0.0.1:${SIM_DB_PORT:-55432}:5432"
+    volumes:
+      - records:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "simulator"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  records:

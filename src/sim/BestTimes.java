@@ -9,23 +9,28 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.EnumMap;
 import java.util.Properties;
+import java.util.concurrent.ConcurrentHashMap;
 
-final class BestTimes {
+final class BestTimes implements RecordStore {
     private final Path file;
-    private final EnumMap<Course, Double> times;
+    private final ConcurrentHashMap<Course, Double> times;
 
     BestTimes(Path file) {
         this.file = file.toAbsolutePath();
-        times = read(this.file);
+        times = new ConcurrentHashMap<>(read(this.file));
     }
 
-    double time(Course course) {
+    @Override
+    public double time(Course course) {
         return times.getOrDefault(course, Double.POSITIVE_INFINITY);
     }
 
-    // True means the best time is available both in memory and on disk.
-    boolean remember(Course course, double seconds) {
-        if (!valid(seconds)) return false;
+    @Override
+    public String label() { return "Локальный файл"; }
+
+    @Override
+    public synchronized boolean remember(Course course, double seconds) {
+        if (!RecordStore.valid(seconds)) return false;
         times.merge(course, seconds, Math::min);
         try {
             Files.createDirectories(file.getParent());
@@ -55,7 +60,7 @@ final class BestTimes {
         for (Course course : Course.values()) {
             try {
                 double value = Double.parseDouble(properties.getProperty(course.name(), "NaN"));
-                if (valid(value)) parsed.put(course, value);
+                if (RecordStore.valid(value)) parsed.put(course, value);
             } catch (NumberFormatException ignored) {
                 // A malformed value in one exercise does not hide other results.
             }
@@ -82,7 +87,4 @@ final class BestTimes {
         }
     }
 
-    private static boolean valid(double value) {
-        return Double.isFinite(value) && value > 0 && value <= DrivingModel.MAX_SECONDS;
-    }
 }

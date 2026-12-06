@@ -13,12 +13,14 @@ import java.awt.event.ActionEvent;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.Executor;
 import javax.swing.*;
 
 final class SimulatorPanel extends JPanel {
     private static final Color BACKGROUND = new Color(0xe8eeed);
     private final DrivingModel model = new DrivingModel();
-    private final BestTimes best;
+    private final RecordStore best;
+    private final Executor storage;
     private final Set<Integer> pressed = new HashSet<>();
     private final JComboBox<Course> scenario = new JComboBox<>(Course.values());
     private final JButton start = new JButton("Начать заново");
@@ -28,15 +30,21 @@ final class SimulatorPanel extends JPanel {
     private final JLabel gates = new JLabel();
     private final JLabel record = new JLabel();
     private final JLabel message = new JLabel();
+    private final JLabel storageStatus = new JLabel();
     private final TrackPanel track = new TrackPanel(model);
     private final Timer timer = new Timer(16, event -> onFrame());
     private long previousNanos;
     private double accumulator;
     private boolean saveFailed;
+    private boolean saving;
+    private long attempt;
 
-    SimulatorPanel(BestTimes best) {
+    SimulatorPanel(RecordStore best) { this(best, Runnable::run); }
+
+    SimulatorPanel(RecordStore best, Executor storage) {
         super(new BorderLayout(0, 10));
         this.best = best;
+        this.storage = storage;
         setBorder(BorderFactory.createEmptyBorder(18, 20, 18, 20));
         setBackground(BACKGROUND);
 
@@ -51,6 +59,7 @@ final class SimulatorPanel extends JPanel {
         controls.add(scenario);
         controls.add(start);
         controls.add(pause);
+        controls.add(storageStatus);
         header.add(controls);
         var metrics = new JPanel(new GridLayout(1, 4, 12, 0));
         metrics.setOpaque(false);
@@ -71,6 +80,7 @@ final class SimulatorPanel extends JPanel {
 
         scenario.addActionListener(event -> {
             model.select((Course) scenario.getSelectedItem());
+            newAttempt();
             resetClock();
             refresh();
         });
@@ -103,13 +113,15 @@ final class SimulatorPanel extends JPanel {
         timer.start();
     }
 
+    void stopAnimation() { timer.stop(); }
+
     void pauseOnFocusLoss() {
         if (model.state().status() == RUNNING) togglePause();
     }
 
     private void begin() {
         model.start();
-        saveFailed = false;
+        newAttempt();
         resetClock();
         refresh();
         track.requestFocusInWindow();
@@ -120,6 +132,12 @@ final class SimulatorPanel extends JPanel {
         resetClock();
         refresh();
         if (model.state().status() == RUNNING) track.requestFocusInWindow();
+    }
+
+    private void newAttempt() {
+        attempt++;
+        saving = false;
+        saveFailed = false;
     }
 
     private void resetClock() {
@@ -145,9 +163,25 @@ final class SimulatorPanel extends JPanel {
             accumulator -= DrivingModel.STEP;
         }
         if (model.state().status() == DONE) {
-            saveFailed = !best.remember(model.course(), model.state().seconds());
+            saveResult(model.course(), model.state().seconds(), attempt);
         }
         refresh();
+    }
+
+    private void saveResult(Course course, double seconds, long finished) {
+        saving = true;
+        storage.execute(() -> {
+            boolean stored = best.remember(course, seconds);
+            Runnable update = () -> {
+                if (attempt == finished) {
+                    saving = false;
+                    saveFailed = !stored;
+                }
+                refresh();
+            };
+            if (SwingUtilities.isEventDispatchThread()) update.run();
+            else SwingUtilities.invokeLater(update);
+        });
     }
 
     private boolean held(int a, int b) { return pressed.contains(a) || pressed.contains(b); }
@@ -163,8 +197,10 @@ final class SimulatorPanel extends JPanel {
             ? String.format(Locale.ROOT, "Лучшее время %.1f с", quickest) : "Лучшее время —");
         String status = s.status() == RUNNING && s.gate() < total
             ? "Пройдите контрольные ворота по порядку." : s.status().message;
-        if (s.status() == DONE && saveFailed) status += " Рекорд сохранён только до закрытия.";
+        if (s.status() == DONE && saving) status += " Сохранение результата…";
+        if (s.status() == DONE && saveFailed) status += " Результат доступен в памяти.";
         message.setText(status);
+        storageStatus.setText(best.label());
         scenario.setEnabled(s.status() != RUNNING && s.status() != PAUSED);
         pause.setEnabled(s.status() == RUNNING || s.status() == PAUSED);
         pause.setText(s.status() == PAUSED ? "Продолжить" : "Пауза");

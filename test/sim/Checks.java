@@ -110,12 +110,7 @@ public final class Checks {
 
         panel.selectCourse(Course.SLALOM);
         action(panel, "restart");
-        panel.setSize(panel.getPreferredSize());
-        layout(panel);
-        var image = new BufferedImage(panel.getWidth(), panel.getHeight(), BufferedImage.TYPE_INT_RGB);
-        var g = image.createGraphics();
-        panel.printAll(g);
-        g.dispose();
+        var image = render(panel);
         int markers = 0;
         for (int y = 0; y < image.getHeight(); y++) {
             for (int x = 0; x < image.getWidth(); x++) {
@@ -134,9 +129,20 @@ public final class Checks {
         return panel.state();
     }
 
-    private static void action(SimulatorPanel panel, String command) {
+    static void action(SimulatorPanel panel, String command) {
         panel.getActionMap().get(command).actionPerformed(
             new ActionEvent(panel, ActionEvent.ACTION_PERFORMED, command));
+    }
+
+
+    static BufferedImage render(SimulatorPanel panel) {
+        panel.setSize(panel.getPreferredSize());
+        layout(panel);
+        var image = new BufferedImage(panel.getWidth(), panel.getHeight(), BufferedImage.TYPE_INT_RGB);
+        var g = image.createGraphics();
+        panel.printAll(g);
+        g.dispose();
+        return image;
     }
 
     private static void layout(Container tree) {

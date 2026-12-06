@@ -12,7 +12,7 @@ $testFiles = @(Get-ChildItem -LiteralPath 'test/sim' -Filter '*.java' | ForEach-
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & (Tool javac) -encoding UTF-8 --release 21 -cp out -d checks @testFiles
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-& (Tool jar) --create --file simulator.jar --main-class sim.Simulator -C out .
+& (Tool jar) --create --file simulator.jar --manifest manifest.mf -C out .
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-& (Tool java) '-Djava.awt.headless=true' -cp 'out;checks' sim.Checks 'screen.png'
+& (Tool java) '-Djava.awt.headless=true' -cp 'out;checks;lib/*' sim.Checks 'screen.png'
 exit $LASTEXITCODE
